@@ -11,7 +11,10 @@ on:
 
 permissions:
   contents: read
+<<<<<<< HEAD
   id-token: write # npm provenance attestation
+=======
+>>>>>>> c26d3d4 (ci(security): put workflow secrets behind environments (#3167))
 
 # One publish at a time across every line: two lines racing could move `latest` out of order.
 concurrency:
@@ -23,9 +26,17 @@ jobs:
     name: Publish ${{ github.ref_name }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
+<<<<<<< HEAD
     if: startsWith(github.ref, 'refs/tags/v')
+=======
+    if: startsWith(github.ref, 'refs/tags/v') && !github.event.repository.fork
+    # npm's trusted publisher names this file and this environment; renaming either stops publishing.
+>>>>>>> c26d3d4 (ci(security): put workflow secrets behind environments (#3167))
     # Required reviewers and a `v*` deployment tag rule live on this environment.
     environment: production
+    permissions:
+      contents: read
+      id-token: write # npm Trusted Publishing and provenance
 
     steps:
       # No `ref:` — the tagged commit is the one provenance attests (release-workflows.test.ts).
