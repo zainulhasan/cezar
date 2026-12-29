@@ -4,6 +4,8 @@ import { dirname, join } from 'node:path';
 
 import { z } from 'zod';
 
+import { proxyFetch } from '../core/proxy-fetch.ts';
+
 /**
  * cezar's own GitHub star count, for the cockpit's ⭐ ask (sidebar chip + first-run toast).
  *
@@ -200,7 +202,7 @@ export class StarCountReader {
   private readonly now: () => number;
 
   constructor(options: StarCountReaderOptions = {}) {
-    this.fetchImpl = options.fetchImpl ?? fetch;
+    this.fetchImpl = options.fetchImpl ?? proxyFetch;
     this.cachePath = options.cachePath ?? starCachePath();
     this.env = options.env ?? process.env;
     this.now = options.now ?? Date.now;

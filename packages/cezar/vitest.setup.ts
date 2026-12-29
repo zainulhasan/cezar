@@ -102,6 +102,12 @@ delete process.env.CEZ_SUPERVISOR_PID
 process.env.GH_CONFIG_DIR = mkdtempSync(join(tmpdir(), 'cez-gh-config-'))
 delete process.env.GH_HOST
 
+// A developer's own proxy must not reroute requests a case stubs or serves itself.
+for (const name of ['HTTP_PROXY', 'HTTPS_PROXY', 'ALL_PROXY', 'NO_PROXY']) {
+  delete process.env[name]
+  delete process.env[name.toLowerCase()]
+}
+
 // LLM task naming is on by default (`autoNamingActive`), so any case that starts a run on
 // a real backend spawned `claude -p "[cez-namer] Name this task."` on the developer's own
 // subscription — the same canned tasks, every run. Off for the whole suite; a test that

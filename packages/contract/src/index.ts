@@ -37,6 +37,7 @@ export * from './host.ts';
 export * from './tracker.ts';
 export * from './self-update.ts';
 export * from './telemetry.ts';
+export * from './proxy.ts';
 export * from './star-count.ts';
 export * from './worktree-lifecycle.ts';
 export * from './preview.ts';

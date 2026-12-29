@@ -11,6 +11,7 @@
 
 import { execFile } from '../core/process-launch.ts';
 import { ghEnv } from '../core/gh-env.ts';
+import { proxyFetch } from '../core/proxy-fetch.ts';
 import { promisify } from 'node:util';
 
 import { z } from 'zod';
@@ -115,7 +116,7 @@ export async function fetchOpenPulls(
     ghError = error instanceof Error ? error.message.split('\n')[0]! : String(error);
   }
   try {
-    return { available: true, items: sortByUpdated(await viaRest(repo, env, opts.fetchImpl ?? fetch)) };
+    return { available: true, items: sortByUpdated(await viaRest(repo, env, opts.fetchImpl ?? proxyFetch)) };
   } catch (error) {
     const rest = error instanceof Error ? error.message : String(error);
     return { available: false, reason: `Could not list pull requests (gh: ${ghError}; GitHub API: ${rest}).`, items: [] };

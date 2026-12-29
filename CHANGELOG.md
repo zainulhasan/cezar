@@ -5,6 +5,7 @@
 
 ## ✨ Features
 - ✨ A manager's approved connector call that could not reach its connector now says why (still starting, disconnected, sign-in expired, tool missing) with the fix and a Retry, which runs the same approved call once more without a new approval. The last card of a run that failed the same way offers Retry all. *(@patzick)*
+- ✨ Settings → Network: an outbound proxy (HTTP, HTTPS or SOCKS5) for GitHub, Jira and Linear, with on/off, Test, Save, Edit and Remove. While it is off, `HTTPS_PROXY`, `HTTP_PROXY`, `ALL_PROXY` and `NO_PROXY` apply to the same requests; before, only `gh` and `git` read them, and `gh` ignored `ALL_PROXY`.
 
 ## 🐛 Fixes
 - 🐛 An approved claude.ai connector call (Google Calendar, Gmail, …) no longer fails as "temporarily unavailable" when the connector is just still loading: the call waits for it, and the Connectors dialog shows claude.ai connectors again. An account without claude.ai connectors no longer waits for them on every connector call. (#3040) *(@patzick)*

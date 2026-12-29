@@ -39,4 +39,23 @@ Settings → project → Issue tracker
 
 A project uses a shared connection only after you pick it there.
 
+## Connect through a proxy
+
+Jira, Linear and GitHub use one outbound proxy.
+
+1. Open Settings → Network.
+2. Choose the type (HTTP, HTTPS or SOCKS5) and enter the host, port and, if needed, username and password.
+3. Choose **Test**, then **Save**.
+
+To reach some addresses without the proxy, add them under **Bypass the proxy for**: a domain (subdomains included), an IP address, a range such as `10.0.0.0/8`, or a pasted URL. `localhost` is always direct.
+
+The switch turns the proxy on and off, **Edit** changes it and **Remove** deletes it. Agents, webhooks and git over SSH do not use it.
+
+On a server you can instead export the variables before starting Cezar, then restart Cezar after any change. A proxy switched on in Settings wins over them:
+
+```bash
+export HTTPS_PROXY=http://proxy.example.com:3128   # or socks5://127.0.0.1:1080
+export NO_PROXY=.internal.example.com              # hosts to reach directly
+```
+
 > **Good to know**: Cezar stores credentials locally, outside the repository, encrypted with the vault key. The Jira connection does not use the Secrets store.

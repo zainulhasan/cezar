@@ -1,6 +1,7 @@
 import { execFile } from '../../core/process-launch.ts';
 import { promisify } from 'node:util';
 import { ghEnv } from '../../core/gh-env.ts';
+import { proxyFetch } from '../../core/proxy-fetch.ts';
 import { isGithubAttachmentUrl, type GithubAssetResponse } from '@open-mercato/cezar-contract';
 
 const exec = promisify(execFile);
@@ -38,7 +39,7 @@ export async function loadGithubAsset(root: string, source: string, deps: {
   try {
     let url = new URL(source);
     let token: string | undefined;
-    const fetchImage = deps.fetch ?? fetch;
+    const fetchImage = deps.fetch ?? proxyFetch;
     for (let hop = 0; hop <= 3; hop++) {
       if (!allowedHop(url)) return unavailable;
       const headers: Record<string, string> = { Accept: 'image/png,image/jpeg,image/gif,image/webp,image/avif' };

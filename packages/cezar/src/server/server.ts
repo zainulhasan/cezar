@@ -263,7 +263,9 @@ import {
 } from '@open-mercato/cezar-contract';
 import { dispatchInputSchema, dispatchReportSchema, taskNotifyInputSchema } from '@open-mercato/cezar-contract';
 import { childrenOf, dispatchCredentialRefusal } from '../dispatch/engine.ts';
-import { phoneDeviceParamSchema, phonePairingParamSchema, renamePhoneInputSchema, setComputerNameInputSchema, setPhonePushGrantInputSchema, setRelayAccountInputSchema, setRelayAddressInputSchema, setRelayKeepAwakeInputSchema, testRelayAddressInputSchema, type PhonePairingEvent, type PhonePushState, type PhoneSignalEvent, type RelayAccountError } from '@open-mercato/cezar-contract';
+import { phoneDeviceParamSchema, phonePairingParamSchema, renamePhoneInputSchema, setComputerNameInputSchema, setPhonePushGrantInputSchema, setRelayAccountInputSchema, setProxyInputSchema,
+  testProxyInputSchema,
+  setRelayAddressInputSchema, setRelayKeepAwakeInputSchema, testRelayAddressInputSchema, type PhonePairingEvent, type PhonePushState, type PhoneSignalEvent, type RelayAccountError } from '@open-mercato/cezar-contract';
 import { detectEnvironment, invalidateGithubProbe } from '../core/backend-detect.ts';
 import { LatestVersions } from '../core/agent-cli-versions.ts';
 import { resolveCursorAgentBin } from '../core/cursor-bin.ts';
@@ -552,6 +554,7 @@ import { readUiState, uiStatePath } from '../ui-state.ts';
 import { agentHomePaths, cezarHomeDir, expandTilde, isAbsolutePath, workspaceConfigPath } from '../paths.ts';
 import { renameWithRetry } from '../fs-rename.ts';
 import { narrowForRelay, inRelayScope, outsideRelayScope, relayApprovalCurrent, relayDeviceId } from '../relay/scope.ts';
+import { ProxySettingsError, proxyState, removeProxySettings, saveProxySettings, testProxy } from '../workspace/proxy-settings.ts';
 import { PairingStartError, RelayAccountActionError, RelayAddressError, RelayService, pushBlocked } from '../relay/service.ts';
 import { agentAccountsEnabled, isLocalOrigin, isLoopbackHostHeader, normalizeHostname, resolveCapabilities } from './capabilities.ts';
 import { pickerScript } from './preview/picker-script.ts';
@@ -12417,6 +12420,31 @@ export function createAppParts(deps: ServerDeps) {
     },
   });
 
+  // ---- chained family: outbound proxy (workspace-level, Settings › Network) ----
+  const proxyRefusal = (c: Context, error: unknown) => {
+    if (!(error instanceof ProxySettingsError)) throw error;
+    return c.json({ error: error.message }, 409);
+  };
+  const proxyRoutes = new Hono()
+    // A paired phone must not reroute this computer's credentials.
+    .use('/workspace/proxy', async (c, next) => (inRelayScope() ? c.json({ error: 'the proxy is managed from the computer' }, 403) : next()))
+    .use('/workspace/proxy/*', async (c, next) => (inRelayScope() ? c.json({ error: 'the proxy is managed from the computer' }, 403) : next()))
+    .get('/workspace/proxy', async (c) => c.json(await proxyState()))
+    .put('/workspace/proxy', jsonZodValidator(setProxyInputSchema), async (c) => {
+      try {
+        await saveProxySettings(c.req.valid('json'));
+        return c.json(await proxyState());
+      } catch (error) { return proxyRefusal(c, error); }
+    })
+    .delete('/workspace/proxy', async (c) => {
+      await removeProxySettings();
+      return c.json(await proxyState());
+    })
+    .post('/workspace/proxy/test', jsonZodValidator(testProxyInputSchema), async (c) => {
+      try { return c.json({ results: await testProxy(c.req.valid('json')) }); }
+      catch (error) { return proxyRefusal(c, error); }
+    });
+
   // ---- chained family: phones (workspace-level, spec 2026-11-01-relay-qr-pairing) ----
   // A phone never reaches this family, so it cannot pair another phone, remove one or move the
   // relay. The 403 comes first: `phonePairing` is false in a relay scope, which would read as "the
@@ -12638,6 +12666,7 @@ export function createAppParts(deps: ServerDeps) {
     .route('/', questionsRoutes)
     .route('/', attentionRoutes)
     .route('/', phonesRoutes)
+    .route('/', proxyRoutes)
     .route('/', phonePushRoutes)
     .route('/', dashboardRoutes(dashboard, () => ({ tokens: capabilities().tokenUsageMetrics, cost: capabilities().costMetrics }), () => capabilities().automations))
     .route('/', planUsageRoutes())

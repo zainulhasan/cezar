@@ -3,6 +3,7 @@ import type {
   TrackerCandidatesResult, TrackerFailure, TrackerConnectionInput, TrackerConnectionResponse, TrackerListQuery, TrackerSearchQuery, TrackerItemsResult,
   TrackerSharedConnectionsResponse,
 } from '@open-mercato/cezar-contract';
+import { proxyFetch } from '../../core/proxy-fetch.ts';
 import { readTrackerAssociation } from '../../tracker-association.ts';
 import { createDryTrackerClient } from './dry-run.ts';
 import { createJiraClient } from './jira.ts';
@@ -28,7 +29,7 @@ const sharedLabels: Record<TrackerKind, (item: SharedConnectionSummary) => strin
 const changed = (): TrackerFailure => ({ available: false, code: 'source_changed', reason: 'This project connection changed. Reconnect the tracker scope in Settings.' });
 
 /** Secrets, adapter instances and cursor namespaces belong to a project and connection revision. */
-export function createTrackerService(env: NodeJS.ProcessEnv = process.env, fetcher: typeof fetch = fetch) {
+export function createTrackerService(env: NodeJS.ProcessEnv = process.env, fetcher: typeof fetch = proxyFetch) {
   const store = new TrackerConnections(env);
   const demo = env.CEZ_DRY_RUN === '1';
   const providers = new Map<string, { root: string; provider: TrackerProvider }>();

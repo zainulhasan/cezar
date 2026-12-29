@@ -10,6 +10,7 @@ import {
   KeyboardIcon,
   ListChecksIcon,
   MessageSquareTextIcon,
+  NetworkIcon,
   PaletteIcon,
   KeyRoundIcon,
   BlocksIcon,
@@ -59,6 +60,7 @@ export type SettingsSectionId =
   | 'notifications'
   | 'manager'
   | 'keyboard'
+  | 'network'
   | 'skills'
   | 'tracker'
   | 'secrets'
@@ -295,6 +297,15 @@ export const SETTINGS_SECTIONS: SettingsSection[] = [
     description: 'Where routine scripts are kept, and the git repository they push to.',
     icon: FileCode2Icon,
     component: preloadableRoute('settings/scripts-section', () => import('./scripts-section').then((module) => module.ScriptsSection)).Route,
+    scope: 'global',
+    group: 'workspace',
+  },
+  {
+    id: 'network',
+    title: 'Network',
+    description: 'The proxy GitHub, Jira and Linear requests go through.',
+    icon: NetworkIcon,
+    component: preloadableRoute('settings/network-section', () => import('./network-section').then((module) => module.NetworkSection)).Route,
     scope: 'global',
     group: 'workspace',
   },

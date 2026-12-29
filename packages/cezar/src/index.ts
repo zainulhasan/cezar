@@ -7,6 +7,7 @@ import { sweepOrphanedServers } from './core/opencode-server-registry.ts';
 import { describeReaped, primeInstanceTag, reapOrphanTaskProcesses, setRestartHandoff, takeRestartPredecessor, type RestartPredecessor } from './core/task-processes.ts';
 import { WebhookCoordinator } from './webhooks/coordinator.ts';
 import { webhooksEnabled } from './webhooks/service.ts';
+import { applyProxySettings } from './workspace/proxy-settings.ts';
 import { allocateProjectSlug, listProjects, shouldRegisterProject } from './workspace/projects.ts';
 import { listServerInstances as webhookServerInstances } from './server-install/state.ts';
 import { parseArgs } from 'node:util';
@@ -269,6 +270,9 @@ async function main(): Promise<void> {
     process.exitCode = await runUsageCommand(process.argv.slice(3));
     return;
   }
+  // Before anything below reaches GitHub or a tracker: the proxy saved in Settings › Network.
+  const proxyProblem = await applyProxySettings();
+  if (proxyProblem) console.error(`cezar: ${proxyProblem} GitHub and tracker requests are blocked until then.`);
   // `cez impact …` (spec 2026-10-22-html-artifacts-and-impact): local, no server, own flags.
   if (process.argv[2] === 'impact') {
     process.exitCode = await runImpactCommand(process.argv.slice(3), {

@@ -112,7 +112,8 @@ export async function sendWebhook(input: WebhookSend, dependencies: { lookup?: L
     const timestamp = Math.floor((dependencies.now ?? Date.now)() / 1000);
     const result = await request(target.url, {
       dispatcher, method: 'POST', body: input.body, signal: controller.signal,
-      maxRedirections: 0, headersTimeout: 10_000, bodyTimeout: 10_000,
+      // undici's request() follows no redirect on its own (transport-loopback.test.ts).
+      headersTimeout: 10_000, bodyTimeout: 10_000,
       headers: {
         'content-type': 'application/json', 'user-agent': 'cezar-webhooks/1',
         ...(input.format === undefined || input.format === 'cezar.json.v1' ? {

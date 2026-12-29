@@ -53,6 +53,24 @@ describe('real undici webhook response disposal', () => {
   }, 10000);
 });
 
+it('reports a redirect and never follows it', async () => {
+  const paths: string[] = [];
+  const server = createServer((request, response) => {
+    paths.push(request.url!);
+    request.resume(); request.on('end', () => { response.writeHead(302, { location: '/elsewhere' }); response.end(); });
+  });
+  await new Promise<void>(resolve => server.listen(0, '127.0.0.1', resolve));
+  try {
+    const { port } = server.address() as { port: number };
+    const { stdout } = await exec(process.execPath, ['--import', 'tsx', '--input-type=module', '--eval', client,
+      new URL('./transport.ts', import.meta.url).href, `http://127.0.0.1:${port}/webhook`, 'empty'], { timeout: 5000 });
+    expect(JSON.parse(stdout)).toMatchObject({ kind: 'http', status: 302 });
+    expect(paths).toEqual(['/webhook']);
+  } finally {
+    server.closeAllConnections(); await new Promise<void>(resolve => server.close(() => resolve()));
+  }
+}, 10000);
+
 describe('real chat wire headers', () => {
   it.each(['slack.v1', 'discord.v1'])('posts %s without cezar signature headers', async format => {
     let headers: Record<string, unknown> = {};

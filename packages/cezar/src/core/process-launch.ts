@@ -33,6 +33,7 @@ import { promisify } from 'node:util';
 import type { PtyModule } from '../server/terminal/pty-module.ts';
 import { MANAGED_ANTHROPIC_MARKER, stripInheritedEndpointEnv } from './agent-env.ts';
 import { ENDPOINT_ACCOUNT, ENDPOINT_KEY, ENDPOINT_URL } from './api-key-endpoint.ts';
+import { proxyChildEnv } from './proxy-fetch.ts';
 
 // The macOS desktop shell advertises support for the provider fd handoff.
 export const PROVIDER_DISCLAIM_CAPABILITY = 'CEZAR_DISCLAIM_PROVIDER_EXEC';
@@ -78,7 +79,7 @@ export function spawn(file: string, argsOrOptions?: Argv | ArgvOptions<SpawnOpti
   const args = isArgv(argsOrOptions) ? argsOrOptions : [];
   const opts = isArgv(argsOrOptions) ? options : argsOrOptions ?? options;
   rejectShellOption(opts);
-  return nodeSpawn(file, args, { ...opts, env: safeEnv(opts?.env), shell: false });
+  return nodeSpawn(file, args, { ...opts, env: proxyChildEnv(file, args, safeEnv(opts?.env)), shell: false });
 }
 
 /** Workflow and installer callers intentionally supply shell source. Keep their command tuples
@@ -100,7 +101,7 @@ export function spawnSync(file: string, argsOrOptions?: Argv | ArgvOptions<Spawn
   const args = isArgv(argsOrOptions) ? argsOrOptions : [];
   const opts = isArgv(argsOrOptions) ? options : argsOrOptions ?? options;
   rejectShellOption(opts);
-  return nodeSpawnSync(file, args, { ...opts, env: safeEnv(opts?.env), shell: false });
+  return nodeSpawnSync(file, args, { ...opts, env: proxyChildEnv(file, args, safeEnv(opts?.env)), shell: false });
 }
 
 export function execFileSync(file: string, ...args: SyncArgs<ExecFileSyncOptionsWithBufferEncoding>): NonSharedBuffer;
@@ -110,7 +111,7 @@ export function execFileSync(file: string, argsOrOptions?: Argv | ArgvOptions<Ex
   const args = isArgv(argsOrOptions) ? argsOrOptions : [];
   const opts = isArgv(argsOrOptions) ? options : argsOrOptions ?? options;
   rejectShellOption(opts);
-  return nodeExecFileSync(file, args, { ...opts, env: safeEnv(opts?.env), shell: false });
+  return nodeExecFileSync(file, args, { ...opts, env: proxyChildEnv(file, args, safeEnv(opts?.env)), shell: false });
 }
 
 type ExecCallback<T> = (err: ExecFileException | null, stdout: T, stderr: T) => void;
@@ -148,7 +149,7 @@ export const execFile = Object.assign(
     const done = typeof argsOrOptions === 'function' ? argsOrOptions
       : typeof optionsOrCallback === 'function' ? optionsOrCallback : callback;
     rejectShellOption(opts);
-    return nodeExecFile(file, args, { ...opts, env: safeEnv(opts?.env), shell: false }, done);
+    return nodeExecFile(file, args, { ...opts, env: proxyChildEnv(file, args, safeEnv(opts?.env)), shell: false }, done);
   },
   {
     // Keep Node's stdout/stderr result, error fields and promise.child.
@@ -156,7 +157,7 @@ export const execFile = Object.assign(
       const args = isArgv(argsOrOptions) ? argsOrOptions : [];
       const opts = isArgv(argsOrOptions) || argsOrOptions == null ? options : argsOrOptions;
       rejectShellOption(opts);
-      return promisify(nodeExecFile)(file, args, { ...opts, env: safeEnv(opts?.env), shell: false });
+      return promisify(nodeExecFile)(file, args, { ...opts, env: proxyChildEnv(file, args, safeEnv(opts?.env)), shell: false });
     },
   },
 ) as unknown as ExecFile;
